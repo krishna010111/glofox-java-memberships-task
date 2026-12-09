@@ -4,6 +4,13 @@ server:
 spring:
   application:
     name: memberships-task
+  jackson:
+    # API uses snake_case field names throughout (member_name, price_cents, ...).
+    property-naming-strategy: SNAKE_CASE
+  mvc:
+    # Framework errors (405, 415, unknown route) also use RFC 9457 problem details.
+    problemdetails:
+      enabled: true
 
 logging:
   level:
