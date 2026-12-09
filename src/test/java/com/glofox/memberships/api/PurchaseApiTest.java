@@ -3,6 +3,7 @@ package com.glofox.memberships.api;
 import static com.glofox.memberships.config.SeedData.LAUNCH_PROMO_PACK_ID;
 import static com.glofox.memberships.config.SeedData.LEGACY_PLAN_ID;
 import static com.glofox.memberships.config.SeedData.MONTHLY_UNLIMITED_ID;
+import static com.glofox.memberships.config.SeedData.TEN_CLASS_PACK_ID;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.startsWith;
@@ -10,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -136,6 +138,43 @@ class PurchaseApiTest {
 		postPurchase("{not json")
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+	}
+
+	@Test
+	void unicodeBlankAndOverlongMemberNamesAre400() throws Exception {
+		postPurchase("\u2003\u3000", MONTHLY_UNLIMITED_ID, TOMORROW)
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors[0].field").value("member_name"));
+		postPurchase("x".repeat(PurchaseRequest.MAX_MEMBER_NAME_LENGTH + 1), MONTHLY_UNLIMITED_ID, TOMORROW)
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors[0].field").value("member_name"));
+	}
+
+	@Test
+	void frameworkErrorsUseTheSameProblemShapeWithACode() throws Exception {
+		mvc.perform(delete("/v1/plans"))
+				.andExpect(status().isMethodNotAllowed())
+				.andExpect(header().string("Allow", "GET"))
+				.andExpect(header().string("Content-Type", "application/problem+json"))
+				.andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
+		mvc.perform(post("/v1/memberships/purchases").contentType(MediaType.TEXT_PLAIN).content("hi"))
+				.andExpect(status().isUnsupportedMediaType())
+				.andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+		mvc.perform(get("/v1/no-such-route"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+	}
+
+	@Test
+	void unexpectedErrorIs500ProblemWithoutInternalDetails() throws Exception {
+		// A gateway breaking its contract (returning null) is a bug on our side of the call.
+		when(paymentGateway.charge(anyInt(), anyString())).thenReturn(null);
+
+		postPurchase(uniqueMember(), TEN_CLASS_PACK_ID, TOMORROW)
+				.andExpect(status().isInternalServerError())
+				.andExpect(header().string("Content-Type", "application/problem+json"))
+				.andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+				.andExpect(jsonPath("$.detail").value("Unexpected error"));
 	}
 
 	@Test

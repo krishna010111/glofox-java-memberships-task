@@ -52,9 +52,9 @@ public record Purchase(
 				startDate, endDate, PurchaseStatus.CONFIRMED, transactionId, createdAt);
 	}
 
-	/** Members are identified by name for this exercise; compare names ignoring case and surrounding spaces. */
+	/** Members are identified by name for this exercise; compare names ignoring case and surrounding (Unicode) spaces. */
 	public static String memberKey(String memberName) {
-		return memberName.trim().toLowerCase(Locale.ROOT);
+		return memberName.strip().toLowerCase(Locale.ROOT);
 	}
 
 	public String memberKey() {

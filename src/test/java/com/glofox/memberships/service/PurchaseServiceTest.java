@@ -143,6 +143,9 @@ class PurchaseServiceTest {
 
 			assertFailsWith(ErrorCode.UNLIMITED_MEMBERSHIP_ALREADY_ACTIVE,
 					() -> f.buy("  aLiCe ", MONTHLY_UNLIMITED_ID, TODAY));
+			// Unicode spaces (here an em space) count as surrounding whitespace too.
+			assertFailsWith(ErrorCode.UNLIMITED_MEMBERSHIP_ALREADY_ACTIVE,
+					() -> f.buy("Alice\u2003", MONTHLY_UNLIMITED_ID, TODAY));
 		}
 
 		@Test

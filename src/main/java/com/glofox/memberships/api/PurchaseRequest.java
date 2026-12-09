@@ -25,7 +25,7 @@ public record PurchaseRequest(String memberName, String planId, String startDate
 	public PurchaseCommand toCommand() {
 		List<FieldError> errors = new ArrayList<>();
 
-		String name = memberName == null ? null : memberName.trim();
+		String name = memberName == null ? null : memberName.strip(); // strip() also removes Unicode spaces; trim() only removes ASCII ones
 		if (name == null || name.isEmpty()) {
 			errors.add(new FieldError("member_name", "must not be blank"));
 		} else if (name.length() > MAX_MEMBER_NAME_LENGTH) {

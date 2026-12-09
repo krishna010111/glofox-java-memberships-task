@@ -1,4 +1,3 @@
-
 package com.glofox.memberships.domain;
 
 /** Machine-readable error codes. The HTTP layer decides the status code for each. */
